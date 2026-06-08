@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="飲酒ログ">
+  <meta name="theme-color" content="#0d0d14">
+  <title>飲酒ログ</title>
+  <link rel="manifest" href="#" id="manifest-link">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    :root {
+      --bg-home: linear-gradient(160deg, #0a0e1a 0%, #0d1428 100%);
+      --bg-out: linear-gradient(160deg, #12090a 0%, #201008 100%);
+      --bg-top: linear-gradient(160deg, #0d0d14 0%, #141020 50%, #0d1208 100%);
+      --text: #f0ece3;
+      --muted: #a09880;
+      --dim: #555;
+      --gold: #f9c74f;
+      --red: #f08080;
+      --green: #50c878;
+      --blue: #80c8f0;
+      --card-bg: rgba(255,255,255,0.06);
+      --card-border: rgba(255,255,255,0.12);
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif;
+      background: var(--bg-top);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #app {
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ===== SCREENS ===== */
+    .screen {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px);
+    }
+
+    /* ===== TOP SCREEN ===== */
+    #screen-top {
+      background: var(--bg-top);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
+    }
+
+    .top-hero {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .top-hero .emoji { font-size: 52px; margin-bottom: 12px; display: block; }
+    .top-hero h1 {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 4px;
+      color: var(--text);
+    }
+    .top-hero p {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
+    .top-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .top-btn {
+      padding: 28px 12px;
+      border-radius: 20px;
+      border: 1.5px solid rgba(255,255,255,0.15);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.15s, box-shadow 0.15s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .top-btn:active { transform: scale(0.96); }
+    .top-btn.home-btn {
+      background: linear-gradient(135deg, rgba(80,140,255,0.15), rgba(60,100,200,0.08));
+    }
+    .top-btn.out-btn {
+      background: linear-gradient(135deg, rgba(255,160,60,0.15), rgba(200,100,40,0.08));
+    }
+    .top-btn .btn-emoji { font-size: 38px; }
+    .top-btn .btn-label { font-weight: 700; font-size: 17px; color: var(--text); }
+    .top-btn .btn-badge {
+      font-size: 11px;
+      color: var(--gold);
+      background: rgba(249,199,79,0.12);
+      padding: 2px 12px;
+      border-radius: 20px;
+    }
+
+    .top-total {
+      margin-top: 28px;
+      padding: 14px 28px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.1);
+      text-align: center;
+      width: 100%;
+      max-width: 380px;
+    }
+    .top-total .label { font-size: 11px; color: var(--muted); margin-bottom: 4px; letter-spacing: 1px; }
+    .top-total .value { font-size: 20px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+    /* ===== DETAIL SCREEN ===== */
+    #screen-home, #screen-out {
+      display: flex;
+      flex-direction: column;
+    }
+    #screen-home { background: var(--bg-home); }
+    #screen-out { background: var(--bg-out); }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 16px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    #screen-home .detail-header { background: rgba(10,14,26,0.92); }
+    #screen-out .detail-header { background: rgba(18,9,10,0.92); }
+
+    .back-btn {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      color: var(--text);
+      padding: 7px 14px;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .back-btn:active { opacity: 0.7; }
+
+    .detail-header h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .detail-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 500px;
+      width: 100%;
+      margin: 0 auto;
+      padding-bottom: 40px;
+    }
+
+    /* ===== DRINK CARD ===== */
+    .drink-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card-top .d-emoji { font-size: 28px; flex-shrink: 0; }
+    .card-top .d-name { font-weight: 700; font-size: 15px; color: var(--text); }
+    .card-top .d-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .card-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .counter {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .cnt-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,0.18);
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      transition: transform 0.1s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .cnt-btn:active { transform: scale(0.88); }
+    .cnt-btn.minus {
+      background: rgba(255,100,80,0.18);
+      color: #ff7060;
+    }
+    .cnt-btn.minus:disabled {
+      background: rgba(255,255,255,0.03);
+      color: var(--dim);
+      cursor: default;
+    }
+    .cnt-btn.plus {
+      background: rgba(80,200,120,0.18);
+      color: var(--green);
+    }
+
+    .cnt-num {
+      font-family: 'Courier New', 'SF Mono', monospace;
+      font-size: 30px;
+      font-weight: 700;
+      min-width: 36px;
+      text-align: center;
+      transition: color 0.2s;
+    }
+    .cnt-num.active { color: var(--gold); }
+    .cnt-num.zero { color: var(--dim); }
+
+    .card-stats {
+      text-align: right;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .card-stats .alc { color: var(--gold); }
+    .card-stats .cal { color: var(--red); }
+
+    /* ===== SUMMARY ===== */
+    .summary {
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-top: 4px;
+      transition: background 0.3s, border-color 0.3s;
+    }
+    .summary.empty {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .summary.has-data {
+      background: linear-gradient(135deg, rgba(249,199,79,0.12), rgba(240,128,128,0.08));
+      border: 1px solid rgba(249,199,79,0.25);
+    }
+    .summary-label {
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      margin-bottom: 10px;
+    }
+    .summary-values {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .summary-item .s-val {
+      font-family: 'Courier New', monospace;
+      font-size: 26px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .summary-item .s-unit { font-size: 12px; font-weight: 400; margin-left: 3px; }
+    .summary-item .s-desc { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .summary-item.alc .s-val { color: var(--gold); }
+    .summary-item.cal .s-val { color: var(--red); }
+    .summary-item.cups .s-val { color: var(--blue); }
+
+    /* ===== RESET BTN ===== */
+    .reset-btn {
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,80,80,0.2);
+      background: rgba(255,80,80,0.06);
+      color: #ff6060;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+      transition: background 0.15s;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    .reset-btn:active { background: rgba(255,80,80,0.14); }
+
+    .note {
+      font-size: 11px;
+      color: #444;
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    /* safe area for iPhone notch */
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 20px); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== TOP SCREEN ===== -->
+  <div class="screen safe-top" id="screen-top">
+    <div class="top-hero">
+      <span class="emoji">🍶</span>
+      <h1>飲酒ログ</h1>
+      <p>今日はどこで飲んでいますか？</p>
+    </div>
+    <div class="top-buttons">
+      <button class="top-btn home-btn" onclick="showScreen('home')">
+        <span class="btn-emoji">🏠</span>
+        <span class="btn-label">家飲み</span>
+        <span class="btn-badge" id="badge-home" style="display:none"></span>
+      </button>
+      <button class="top-btn out-btn" onclick="showScreen('out')">
+        <span class="btn-emoji">🍻</span>
+        <span class="btn-label">外飲み</span>
+        <span class="btn-badge" id="badge-out" style="display:none"></span>
+      </button>
+    </div>
+    <div class="top-total" id="top-total" style="display:none">
+      <div class="label">本日合計</div>
+      <div class="value" id="top-total-value"></div>
+    </div>
+  </div>
+
+  <!-- ===== HOME SCREEN ===== -->
+  <div class="screen hidden" id="screen-home">
+    <div class="detail-header safe-top">
+      <button class="back-btn" onclick="showScreen('top')">← 戻る</button>
+      <h2><span>🏠</span> 家飲み</h2>
+    </div>
+    <div class="detail-body safe-bottom" id="body-home"></div>
+  </div>
+
+  <!-- ===== OUT SCREEN ===== -->
+  <div class="screen hidden" id="screen-out">
+    <div class="detail-header safe-top">
+      <button class="back-btn" onclick="showScreen('top')">← 戻る</button>
+      <h2><span>🍻</span> 外飲み</h2>
+    </div>
+    <div class="detail-body safe-bottom" id="body-out"></div>
+  </div>
+
+</div>
+
+<script>
+// ===== DATA =====
+const DRINKS = {
+  home: [
+    { id:'beer500', label:'ビール 500ml', emoji:'🍺', sub:'アルコール度数5%', alc: 500*0.05*0.8, kcal:215 },
+    { id:'beer350', label:'ビール 350ml', emoji:'🍺', sub:'アルコール度数5%', alc: 350*0.05*0.8, kcal:151 },
+    { id:'whisky',  label:'ウイスキー 15ml', emoji:'🥃', sub:'37度 ストレート換算', alc: 15*0.37*0.8, kcal:33 },
+  ],
+  out: [
+    { id:'draft',    label:'生ビール ジョッキ', emoji:'🍻', sub:'約500ml / 5%', alc: 500*0.05*0.8, kcal:215 },
+    { id:'highball', label:'ハイボール ジョッキ', emoji:'🥤', sub:'約500ml / 7%', alc: 500*0.07*0.8, kcal:145 },
+    { id:'mizuwari', label:'水割り（謎）', emoji:'🍹', sub:'ウイスキー約40ml換算', alc: 40*0.37*0.8, kcal:140 },
+  ]
+};
+
+const counts = {
+  beer500:0, beer350:0, whisky:0,
+  draft:0, highball:0, mizuwari:0
+};
+
+// ===== SCREEN NAVIGATION =====
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+  document.getElementById('screen-' + name).classList.remove('hidden');
+  if (name !== 'top') renderDetail(name);
+  updateTop();
+}
+
+// ===== RENDER DETAIL =====
+function renderDetail(type) {
+  const drinks = DRINKS[type];
+  const body = document.getElementById('body-' + type);
+
+  let html = '';
+  drinks.forEach(d => {
+    const cnt = counts[d.id];
+    html += `
+    <div class="drink-card" id="card-${d.id}">
+      <div class="card-top">
+        <span class="d-emoji">${d.emoji}</span>
+        <div>
+          <div class="d-name">${d.label}</div>
+          <div class="d-sub">${d.sub}</div>
+        </div>
+      </div>
+      <div class="card-bottom">
+        <div class="counter">
+          <button class="cnt-btn minus" id="minus-${d.id}" onclick="adjust('${d.id}','${type}',-1)" ${cnt===0?'disabled':''}>−</button>
+          <span class="cnt-num ${cnt>0?'active':'zero'}" id="num-${d.id}">${cnt}</span>
+          <button class="cnt-btn plus" onclick="adjust('${d.id}','${type}',1)">＋</button>
+        </div>
+        <div class="card-stats" id="stats-${d.id}" style="${cnt===0?'opacity:0':'opacity:1'}; transition:opacity 0.2s;">
+          <div class="alc">🧪 ${(d.alc*cnt).toFixed(1)}g</div>
+          <div class="cal">🔥 ${(d.kcal*cnt).toFixed(0)}kcal</div>
+        </div>
+      </div>
+    </div>`;
+  });
+
+  html += renderSummary(type);
+  html += `<button class="reset-btn" onclick="resetType('${type}')">リセット</button>`;
+  html += `<p class="note">純アルコール量 = 容量(ml) × 度数 × 0.8（比重）<br>厚労省の1日適量目安: 純アルコール20g</p>`;
+  body.innerHTML = html;
+}
+
+function renderSummary(type) {
+  const drinks = DRINKS[type];
+  const totalAlc = drinks.reduce((s,d) => s + d.alc*(counts[d.id]||0), 0);
+  const totalKcal = drinks.reduce((s,d) => s + d.kcal*(counts[d.id]||0), 0);
+  const cups = (totalAlc/20).toFixed(1);
+  const hasData = totalAlc > 0;
+
+  return `
+  <div class="summary ${hasData?'has-data':'empty'}">
+    <div class="summary-label">TOTAL</div>
+    <div class="summary-values">
+      <div class="summary-item alc">
+        <div class="s-val">${totalAlc.toFixed(1)}<span class="s-unit">g</span></div>
+        <div class="s-desc">純アルコール量</div>
+      </div>
+      <div class="summary-item cal">
+        <div class="s-val">${totalKcal.toFixed(0)}<span class="s-unit">kcal</span></div>
+        <div class="s-desc">カロリー</div>
+      </div>
+      ${hasData ? `
+      <div class="summary-item cups">
+        <div class="s-val">${cups}<span class="s-unit">杯分</span></div>
+        <div class="s-desc">適量(20g)換算</div>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+
+// ===== ADJUST COUNT =====
+function adjust(id, type, delta) {
+  counts[id] = Math.max(0, counts[id] + delta);
+
+  const drink = DRINKS[type].find(d => d.id === id);
+  const cnt = counts[id];
+
+  // update number
+  const numEl = document.getElementById('num-' + id);
+  numEl.textContent = cnt;
+  numEl.className = 'cnt-num ' + (cnt > 0 ? 'active' : 'zero');
+
+  // update minus button
+  document.getElementById('minus-' + id).disabled = cnt === 0;
+
+  // update stats
+  const statsEl = document.getElementById('stats-' + id);
+  statsEl.style.opacity = cnt > 0 ? '1' : '0';
+  statsEl.innerHTML = `
+    <div class="alc">🧪 ${(drink.alc*cnt).toFixed(1)}g</div>
+    <div class="cal">🔥 ${(drink.kcal*cnt).toFixed(0)}kcal</div>`;
+
+  // update summary (re-render summary area only)
+  const body = document.getElementById('body-' + type);
+  const oldSummary = body.querySelector('.summary');
+  if (oldSummary) {
+    oldSummary.outerHTML = renderSummary(type);
+  }
+
+  updateTop();
+}
+
+// ===== RESET =====
+function resetType(type) {
+  DRINKS[type].forEach(d => { counts[d.id] = 0; });
+  renderDetail(type);
+  updateTop();
+}
+
+// ===== UPDATE TOP =====
+function updateTop() {
+  const homeAlc = DRINKS.home.reduce((s,d) => s + d.alc*(counts[d.id]||0), 0);
+  const outAlc  = DRINKS.out.reduce((s,d) => s + d.alc*(counts[d.id]||0), 0);
+  const homeKcal = DRINKS.home.reduce((s,d) => s + d.kcal*(counts[d.id]||0), 0);
+  const outKcal  = DRINKS.out.reduce((s,d) => s + d.kcal*(counts[d.id]||0), 0);
+  const totalAlc = homeAlc + outAlc;
+  const totalKcal = homeKcal + outKcal;
+
+  const badgeHome = document.getElementById('badge-home');
+  const badgeOut  = document.getElementById('badge-out');
+  const topTotal  = document.getElementById('top-total');
+  const topVal    = document.getElementById('top-total-value');
+
+  if (homeAlc > 0) {
+    badgeHome.style.display = 'inline-block';
+    badgeHome.textContent = homeAlc.toFixed(1) + 'g';
+  } else {
+    badgeHome.style.display = 'none';
+  }
+  if (outAlc > 0) {
+    badgeOut.style.display = 'inline-block';
+    badgeOut.textContent = outAlc.toFixed(1) + 'g';
+  } else {
+    badgeOut.style.display = 'none';
+  }
+
+  if (totalAlc > 0) {
+    topTotal.style.display = 'block';
+    topVal.textContent = totalAlc.toFixed(1) + 'g　／　' + totalKcal.toFixed(0) + 'kcal';
+  } else {
+    topTotal.style.display = 'none';
+  }
+}
+
+// ===== PWA MANIFEST (inline) =====
+const manifest = {
+  name: '飲酒ログ',
+  short_name: '飲酒ログ',
+  description: '家飲み・外飲みのアルコール量を記録するアプリ',
+  start_url: '.',
+  display: 'standalone',
+  background_color: '#0d0d14',
+  theme_color: '#0d0d14',
+  orientation: 'portrait',
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230d0d14'/%3E%3Ctext x='96' y='130' font-size='110' text-anchor='middle'%3E🍶%3C/text%3E%3C/svg%3E", sizes: '192x192', type: 'image/svg+xml' },
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%230d0d14'/%3E%3Ctext x='256' y='348' font-size='300' text-anchor='middle'%3E🍶%3C/text%3E%3C/svg%3E", sizes: '512x512', type: 'image/svg+xml' }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+document.getElementById('manifest-link').href = URL.createObjectURL(blob);
+
+// init
+updateTop();
+</script>
+</body>
+</html>
